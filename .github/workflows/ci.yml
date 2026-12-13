@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenSSL headers
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - name: Build
+        run: g++ -std=c++17 -O2 -Wall -Wextra cipherlift.cpp -o cipherlift -lssl -lcrypto
+
+  check-mobile:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Frontend deps
+        run: npm ci
+        working-directory: mobile
+      - name: Frontend build
+        run: npm run build
+        working-directory: mobile
+      - name: Rust check (Tauri shell)
+        run: cargo check --manifest-path mobile/src-tauri/Cargo.toml
